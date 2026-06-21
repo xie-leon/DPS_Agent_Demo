@@ -1,0 +1,163 @@
+name: oee_reasoning_analysis
+version: 0.1.0
+description: >
+  LangGraph OEE 分析推理工作流。输入设备、时间范围、工单或全量数据目录后，
+  基于源系统已有 OEE 字段调用数据画像、偏差识别、分布统计、损失归因、事件关联和洞察生成 skills，
+  输出结构化 JSON 与可读分析报告。
+
+trigger_examples:
+  - 分析昨天全厂 OEE
+  - 分析凸焊-4# 最近一周 OEE 下降原因
+  - 找出本周 OEE 最差的设备和主要损失
+  - 找出 OEE 超过100%的设备及原因
+
+inputs:
+  data_source:
+    type: enum
+    required: false
+    default: excel
+    values: [excel, source_json, oee_query_api]
+    description: 数据源类型。当前支持 excel/source_json；未来可增加 oee_query_api tool。
+  data_dir:
+    type: string
+    required: false
+    default: 素材文件
+    description: 包含设备台账、状态日志、工单统计、不良、点检、维修单的目录。
+  source_json:
+    type: string
+    required: false
+    description: 已由数据源 tool 生成的标准数据包。
+  policy_file:
+    type: string
+    required: false
+    default: config/oee_policy.default.json
+    description: OEE 口径配置。
+  start_time:
+    type: datetime
+    required: false
+    description: 分析开始时间。
+  end_time:
+    type: datetime
+    required: false
+    description: 分析结束时间。
+  equipment:
+    type: string
+    required: false
+    description: 设备名称或资产编号。不传则分析全部设备。
+  work_order:
+    type: string
+    required: false
+    description: 生产编号。不传则分析全部工单。
+  output_dir:
+    type: string
+    required: false
+    default: outputs/oee_reasoning
+
+outputs:
+  source_json:
+    type: file
+    description: 数据源 tool 生成的标准数据包。
+  reasoning_result:
+    type: memory
+    description: 结构化 OEE 指标、损失归因、事件关联和推理结论，不落本地文件。
+  reasoning_report:
+    type: memory
+    description: 面向制造/设备/质量人员阅读的 Markdown/HTML 报告，由浏览器直接展示。
+
+tools:
+  - id: excel_report_reader
+    path: tools/excel_report_reader/tool.yaml
+    purpose: 读取本地 Excel 报表并输出标准 source_json。
+  - id: oee_source_reasoning
+    path: tools/oee_source_reasoning/tool.yaml
+    purpose: 消费 source_json，执行源 OEE 推理分析。
+  - id: oee_query_api
+    path: tools/oee_query_api/tool.yaml
+    status: planned
+    purpose: 未来从 OEE 查询 API 拉取同一份 source_json 契约的数据。
+
+skills:
+  - id: oee_data_profile
+    path: skills/oee_data_profile/SKILL.md
+    purpose: 识别数据表、字段、时间范围、设备范围和数据质量问题。
+  - id: oee_metric_calculator
+    path: skills/oee_metric_calculator/SKILL.md
+    purpose: 使用源 OEE 字段识别明显偏差，并统计正常 OEE 设备分布。
+  - id: oee_loss_attribution
+    path: skills/oee_loss_attribution/SKILL.md
+    purpose: 判断 OEE 下降主因，并下钻到停机、节拍或质量损失。
+  - id: oee_event_correlator
+    path: skills/oee_event_correlator/SKILL.md
+    purpose: 关联状态日志、维修单、点巡检、不良明细等事件。
+  - id: oee_insight_writer
+    path: skills/oee_insight_writer/SKILL.md
+    purpose: 生成可解释的推理结论、风险提示和建议动作。
+  - id: oee_reasoning_engine
+    path: skills/oee_reasoning_engine/SKILL.md
+    purpose: 在本地 Excel 数据上执行确定性 OEE 推理脚本。
+
+execution:
+  mode: langgraph_state_graph
+  implementation: langgraph_app/oee_graph.py
+  steps:
+    - id: read_excel_source
+      tool: excel_report_reader
+      when: "{{ data_source == 'excel' }}"
+      input:
+        data_dir: "{{ data_dir }}"
+        output_json: "{{ output_dir }}/tool_data/excel_reports.json"
+      output:
+        source_json: "{{ output_dir }}/tool_data/excel_reports.json"
+
+    - id: use_existing_source
+      when: "{{ data_source == 'source_json' }}"
+      input:
+        source_json: "{{ source_json }}"
+      output:
+        source_json: "{{ source_json }}"
+
+    - id: query_oee_api_source
+      tool: oee_query_api
+      status: planned
+      when: "{{ data_source == 'oee_query_api' }}"
+      output:
+        source_json: "{{ output_dir }}/tool_data/oee_api_reports.json"
+
+    - id: reason_oee
+      tool: oee_source_reasoning
+      input:
+        source_json: "{{ source_json }}"
+        policy: "{{ policy_file }}"
+        start: "{{ start_time }}"
+        end: "{{ end_time }}"
+        equipment: "{{ equipment }}"
+        work_order: "{{ work_order }}"
+      output:
+        reasoning_result: "{{ memory.result }}"
+        reasoning_report: "{{ memory.report_markdown }}"
+
+    - id: explain_with_skills
+      type: skill_layer
+      description: >
+        oee_data_profile、oee_metric_calculator、oee_loss_attribution、
+        oee_event_correlator、oee_insight_writer 是 reason_oee tool 内部执行和未来 Agent 解释层可调用的规则能力。
+
+decision_policy:
+  oee_drop_primary_reason:
+    method: source_oee_evidence_inference
+    components:
+      downtime: 停机/等待时间占比
+      cycle: 实际节拍与理论节拍偏差
+      quality: 良率与不良
+  event_window:
+    before_hours: 2
+    after_hours: 2
+  flag_rules:
+    - when: source_oee_percent > 100
+      flag: 源OEE超过100%，存在明显计算偏差
+    - when: normal_oee_avg < target and non_runtime_ratio is high
+      flag: 停机/等待时间占比高
+    - when: normal_oee_avg < target and actual_cycle > theoretical_cycle
+      flag: 实际节拍慢于理论节拍
+    - when: normal_oee_avg < target and quality < target
+      flag: 质量良率低于目标

@@ -1,0 +1,53 @@
+id: oee_query_api
+version: 0.1.0
+name: OEE Query API
+status: planned
+description: >
+  未来用于从 OEE/MES/设备平台 API 查询工单、状态日志、不良、点检、维修等数据，
+  并输出与 excel_report_reader 相同的 source_json 契约。
+
+kind: data_source_tool
+entrypoint:
+  runtime: http_or_python
+  script: planned
+
+inputs:
+  api_base_url:
+    type: string
+    required: true
+  token:
+    type: secret
+    required: true
+  start_time:
+    type: datetime
+    required: false
+  end_time:
+    type: datetime
+    required: false
+  equipment:
+    type: string
+    required: false
+  work_order:
+    type: string
+    required: false
+  output_json:
+    type: string
+    required: true
+    default: outputs/oee_reasoning/tool_data/oee_api_reports.json
+
+outputs:
+  source_json:
+    type: file
+    description: 必须与 excel_report_reader 输出结构一致。
+
+contract:
+  source_type: oee_query_api
+  must_match_schema_of: tools/excel_report_reader/tool.yaml
+  required_tables:
+    - equipment
+    - work_order
+    - state_log
+    - defect
+    - inspection
+    - maintenance
+

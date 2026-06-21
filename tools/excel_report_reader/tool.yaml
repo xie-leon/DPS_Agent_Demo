@@ -1,0 +1,60 @@
+id: excel_report_reader
+version: 0.1.0
+name: Excel Report Reader
+description: >
+  读取制造运营 Excel 报表，并输出统一 JSON 数据包。该 tool 不做 OEE 推理，
+  只负责数据源接入，后续可被 OEE workflow 或其他制造分析 workflow 调用。
+
+kind: data_source_tool
+entrypoint:
+  runtime: python
+  module: tools.excel_report_reader.tool_impl
+  callable: excel_report_reader_tool
+
+inputs:
+  data_dir:
+    type: string
+    required: true
+    default: 素材文件
+    description: Excel 报表所在目录。
+  output_json:
+    type: string
+    required: true
+    default: outputs/tool_data/excel_reports.json
+    description: 标准化数据包输出路径。
+  requested_tables:
+    type: array
+    required: false
+    default: null
+    description: 按应用能力声明需要读取的表；OEE 损失报告只传 work_order。
+
+outputs:
+  source_json:
+    type: file
+    description: 包含 source_type、generated_at、tables、profile 的 JSON 文件。
+
+tables:
+  equipment:
+    file: 设备台账.xlsx
+    purpose: 设备主数据。
+  work_order:
+    file: 设备生产工单统计报表.xlsx
+    purpose: 工单级 OEE 与生产数据。
+  state_log:
+    file: 设备状态日志报表.xlsx 或 设备停机明细.xlsx
+    purpose: 设备状态、加工、停机与分类。
+  defect:
+    file: 设备生产工单不良统计.xlsx
+    purpose: 不良明细。
+  inspection:
+    file: 设备点巡检记录.xlsx
+    purpose: 点巡检记录。
+  maintenance:
+    file: 设备应急维修单.xlsx
+    purpose: 应急维修记录。
+
+contract:
+  source_type: excel_reports
+  table_format: records
+  datetime_format: "%Y-%m-%d %H:%M:%S"
+  missing_file_behavior: output_empty_table_with_warning

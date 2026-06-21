@@ -1,0 +1,52 @@
+id: oee_source_reasoning
+version: 0.1.0
+name: OEE Source Reasoning
+description: >
+  基于源系统 OEE 字段进行业务异常识别、正常 OEE 分布统计和未达标原因推理。
+  输入可以来自 excel_report_reader，也可以来自未来的 OEE 查询 API tool。
+
+kind: analysis_tool
+entrypoint:
+  runtime: python
+  module: skills.oee_reasoning_engine.scripts.oee_reasoning_engine
+  callable: run_oee_reasoning_analysis
+
+inputs:
+  source_json:
+    type: string
+    required: false
+    description: 标准数据源 JSON。优先使用该输入。
+  data_dir:
+    type: string
+    required: false
+    description: 兼容旧模式，直接读取 Excel 目录。
+  policy:
+    type: string
+    required: true
+    default: config/oee_policy.default.json
+  start:
+    type: datetime
+    required: false
+  end:
+    type: datetime
+    required: false
+  equipment:
+    type: string
+    required: false
+  work_order:
+    type: string
+    required: false
+outputs:
+  reasoning_result:
+    type: memory
+  reasoning_report:
+    type: none
+    description: 结构化推理 tool 不再生成报告；报告由 oee_insight_writer skill 生成。
+
+contract:
+  source_oee_is_truth: true
+  normal_oee_range_percent: [0, 100]
+  answers:
+    - oee_business_exception_devices
+    - normal_oee_average_distribution
+    - target_miss_reasons_for_normal_oee

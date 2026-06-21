@@ -1,0 +1,45 @@
+<section class="oee-audit-report">
+  <h1>低OEE工单停机影响分析</h1>
+  <div class="audit-summary">
+    <div class="summary-item">
+      <span class="summary-label">通过OEE复核工单</span>
+      <strong>{audited_pass_work_order_count}</strong>
+    </div>
+    <div class="summary-item fail">
+      <span class="summary-label">OEE低于{target_oee}%</span>
+      <strong>{low_oee_work_order_count}</strong>
+    </div>
+    <div class="summary-item">
+      <span class="summary-label">匹配停机分钟</span>
+      <strong>{matched_downtime_minutes}</strong>
+    </div>
+  </div>
+
+  <section class="chart-card">
+    <h2>设备停机原因下钻</h2>
+    {device_reason_panel}
+  </section>
+
+  <section class="chart-card audit-insight-card">
+    <h2>低OEE工单明细</h2>
+    <div class="low-oee-table-wrap">
+      <table class="low-oee-table">
+        <thead>
+          <tr>
+            <th>工单</th>
+            <th>设备</th>
+            <th>产品</th>
+            <th>OEE</th>
+            <th>停机分钟</th>
+            <th>主要停机原因</th>
+          </tr>
+        </thead>
+        <tbody>
+          {low_oee_order_rows}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {warnings_html}
+</section>

@@ -1,0 +1,57 @@
+{
+  "version": "0.1.0",
+  "cycle_time_unit": "seconds_per_piece",
+  "targets": {
+    "oee": 0.85,
+    "availability": 0.90,
+    "performance": 0.95,
+    "quality": 0.99
+  },
+  "source_oee_policy": {
+    "use_source_oee_as_truth": true,
+    "normal_oee_min_percent": 0,
+    "normal_oee_max_percent": 100,
+    "obvious_deviation_rules": {
+      "oee_above_percent": 100,
+      "oee_below_percent": 0,
+      "actual_cycle_faster_than_theoretical_ratio": 0.75,
+      "actual_output_above_target_ratio": 1.05,
+      "completion_above_theoretical_ratio": 1.05,
+      "high_non_runtime_ratio": 0.3
+    },
+    "normal_oee_distribution_buckets": [
+      [0, 60],
+      [60, 75],
+      [75, 85],
+      [85, 95],
+      [95, 100]
+    ]
+  },
+  "time_policy": {
+    "planned_stop_default_in_denominator": false,
+    "exclude_from_oee_denominator": [
+      "计划停机/无生产任务",
+      "计划停机/吃饭（分钟）",
+      "计划停机/休息"
+    ],
+    "configurable_denominator_categories": [
+      "计划停机/点检（分钟）",
+      "计划停机/切换生产任务",
+      "计划停机/更换电极",
+      "计划停机/过程试验",
+      "计划停机/其他（分钟）"
+    ]
+  },
+  "short_stop": {
+    "default_threshold_minutes": 3,
+    "use_equipment_master_threshold": true
+  },
+  "event_correlation": {
+    "before_hours": 2,
+    "after_hours": 2
+  },
+  "quality": {
+    "defect_count_column": "数量",
+    "default_defect_type": "NG计数"
+  }
+}

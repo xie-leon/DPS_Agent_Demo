@@ -1,0 +1,57 @@
+<section class="oee-audit-report">
+  <h1>OEE总体审核结果</h1>
+  <div class="audit-summary">
+    <div class="summary-item">
+      <span class="summary-label">全部工单</span>
+      <strong>{total_work_orders}</strong>
+    </div>
+    <div class="summary-item pass">
+      <span class="summary-label">通过复核</span>
+      <strong>{total_pass_count}</strong>
+      <span>{total_pass_rate}</span>
+    </div>
+    <div class="summary-item fail">
+      <span class="summary-label">未通过复核</span>
+      <strong>{total_fail_count}</strong>
+      <span>{total_fail_rate}</span>
+    </div>
+  </div>
+
+  <div class="chart-grid">
+    <section class="chart-card pie-card">
+      <h2>全部工单通过OEE复核占比</h2>
+      <div class="pie-layout">
+        <div class="pie-chart" style="background: conic-gradient(#16a34a 0deg {pass_degrees}deg, #dc2626 {pass_degrees}deg 360deg);">
+          <div class="pie-hole">
+            <strong>{total_pass_rate}</strong>
+            <span>通过</span>
+          </div>
+        </div>
+        <div class="legend">
+          <div><span class="legend-swatch pass"></span>通过OEE复核：{total_pass_count} 单</div>
+          <div><span class="legend-swatch fail"></span>未通过OEE复核：{total_fail_count} 单</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chart-card bar-card">
+      <h2>各设备通过OEE复核占比</h2>
+      <div class="bar-list">
+        {equipment_bars}
+      </div>
+    </section>
+  </div>
+
+  <section class="chart-card audit-fail-card">
+    <h2>审核不通过工单的不符合指标占比</h2>
+    <div class="audit-rule-note">合理范围：工单产出率 80%～120%；工单可动率 0～100%；工单良率 0～100%。同一工单可能同时不符合多个指标。</div>
+    <div class="indicator-list">
+      {failed_indicator_rows}
+    </div>
+  </section>
+
+  <section class="chart-card audit-insight-card">
+    <h2>审核洞察</h2>
+    {audit_insight_html}
+  </section>
+</section>
